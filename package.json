@@ -1,0 +1,38 @@
+{
+  "name": "@cmsgov/qpp-mvp-alignment-utility",
+  "version": "0.0.1",
+  "description": "A function to evaluate the Submission Score JSON output for the CMS Quality Payments Program for alignment with MIPS Value Pathways.",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "tsc --noEmit",
+    "format": "prettier --write .",
+    "prepare": "husky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CMSgov/qpp-mvp-alignment-utility.git"
+  },
+  "author": "CMS QPPSE Scoring Engine Team",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/CMSgov/qpp-mvp-alignment-utility/issues"
+  },
+  "homepage": "https://github.com/CMSgov/qpp-mvp-alignment-utility#readme",
+  "engines": {
+    "node": ">=26.14.0",
+    "npm": ">=11.21.3"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.3",
+    "snyk": "^1.1309.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "qpp-measures-data": "^11.6.0"
+  }
+}
