@@ -34,7 +34,7 @@ export interface MvpReportDraftEntry {
 export type MvpReportDraft = Record<string, MvpReportDraftEntry>;
 
 /** Either the warnings that stopped the evaluation, or the MVP report sorted by found measures. */
-export type MvpReportResponse = string[] | MvpReportEntry[];
+export type MvpReportOutput = string[] | MvpReportEntry[];
 
 export interface QualityMeasureData {
   measureId: string;

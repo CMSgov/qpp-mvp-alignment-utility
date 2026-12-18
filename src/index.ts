@@ -4,7 +4,7 @@ import {
   ScoresByProgram,
   SubmissionScore,
 } from './types/scoring-engine';
-import { MvpReportResponse } from './types/report';
+import { MvpReportOutput } from './types/report';
 import { prepareMeasurementSetScore, prepareQualityScore } from './evaluation';
 import {
   finalizeMvpReport,
@@ -19,7 +19,7 @@ import {
 export type {
   MeasureReport,
   MvpReportEntry,
-  MvpReportResponse,
+  MvpReportOutput as MvpReportResponse,
   ReportStats,
 } from './types/report';
 
@@ -27,7 +27,7 @@ export const evaluateMeasurementSetScore = (
   measurementSet: QualityMeasurementSetScore,
   performanceYear: number,
   mvpId?: string,
-): MvpReportResponse => {
+): MvpReportOutput => {
   const validation = validateReferenceData(performanceYear, mvpId);
   if ('warnings' in validation) return validation.warnings;
   if (!measurementSet?.parts?.length)
@@ -45,7 +45,7 @@ export const evaluateQualityScore = (
   qualityScore: QualityCategoryScore,
   performanceYear: number,
   mvpId?: string,
-): MvpReportResponse => {
+): MvpReportOutput => {
   const validation = validateReferenceData(performanceYear, mvpId);
   if ('warnings' in validation) return validation.warnings;
   if (!qualityScore?.parts?.length) return [QUALITY_SCORE_UNAVAILABLE_WARNING];
@@ -62,7 +62,7 @@ export const evaluateProgramScore = (
   programScore: SubmissionScore,
   performanceYear: number,
   mvpId?: string,
-): MvpReportResponse =>
+): MvpReportOutput =>
   // An empty quality score lets evaluateQualityScore report missing quality data after its reference data checks.
   evaluateQualityScore(
     getQualityScore(programScore) ?? { parts: [] },
@@ -74,7 +74,7 @@ export const evaluateSubmissionScore = (
   submissionScore: ScoresByProgram,
   performanceYear: number,
   mvpId?: string,
-): MvpReportResponse => {
+): MvpReportOutput => {
   const program = selectProgram(submissionScore);
   const programScore = program && submissionScore[program];
   if (!programScore)
