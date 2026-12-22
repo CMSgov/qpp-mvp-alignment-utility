@@ -81,18 +81,20 @@ describe('evaluateMeasurementSetScore', () => {
       warnings: ['Invalid MVP ID: no MVP data found for NOPE in 2024.'],
     });
 
-    expect(evaluateMeasurementSetScore(measurementSet, 2024, 'NOPE')).toEqual([
-      'Invalid MVP ID: no MVP data found for NOPE in 2024.',
-    ]);
+    expect(evaluateMeasurementSetScore(measurementSet, 2024, 'NOPE')).toEqual({
+      warnings: ['Invalid MVP ID: no MVP data found for NOPE in 2024.'],
+      reports: [],
+    });
     expect(mockedValidateReferenceData).toHaveBeenCalledWith(2024, 'NOPE');
   });
 
   it('returns a warning when the measurement set has no measurements', () => {
     mockedValidateReferenceData.mockReturnValue(referenceData());
 
-    expect(evaluateMeasurementSetScore({ parts: [] }, 2024)).toEqual([
-      'Quality submission data is unavailable.',
-    ]);
+    expect(evaluateMeasurementSetScore({ parts: [] }, 2024)).toEqual({
+      warnings: ['Quality submission data is unavailable.'],
+      reports: [],
+    });
   });
 
   it('builds a sorted MVP report from the measurement set', () => {
@@ -100,7 +102,8 @@ describe('evaluateMeasurementSetScore', () => {
 
     const result = evaluateMeasurementSetScore(measurementSet, 2024);
 
-    const entries = result as Exclude<typeof result, string[]>;
+    expect(result.warnings).toEqual([]);
+    const entries = result.reports;
     expect(entries.map((entry) => entry.mvpId)).toEqual(['M2000', 'M1000']);
     expect(entries[0]?.foundMeasures).toEqual([expectedMeasureReport]);
     expect(entries[0]?.missingCoreMeasureIds).toEqual(['002']);
@@ -118,18 +121,20 @@ describe('evaluateQualityScore', () => {
       warnings: ['Invalid performance year: no MVP data found for 2099.'],
     });
 
-    expect(evaluateQualityScore({ parts: [measurementSet] }, 2099)).toEqual([
-      'Invalid performance year: no MVP data found for 2099.',
-    ]);
+    expect(evaluateQualityScore({ parts: [measurementSet] }, 2099)).toEqual({
+      warnings: ['Invalid performance year: no MVP data found for 2099.'],
+      reports: [],
+    });
     expect(mockedValidateReferenceData).toHaveBeenCalledWith(2099, undefined);
   });
 
   it('returns a warning when the quality score has no measurement sets', () => {
     mockedValidateReferenceData.mockReturnValue(referenceData());
 
-    expect(evaluateQualityScore({ parts: [] }, 2024)).toEqual([
-      'Quality submission data is unavailable.',
-    ]);
+    expect(evaluateQualityScore({ parts: [] }, 2024)).toEqual({
+      warnings: ['Quality submission data is unavailable.'],
+      reports: [],
+    });
   });
 
   it('builds a sorted MVP report from every measurement set', () => {
@@ -155,7 +160,8 @@ describe('evaluateQualityScore', () => {
 
     const result = evaluateQualityScore(qualityScore, 2024, 'M');
 
-    const entries = result as Exclude<typeof result, string[]>;
+    expect(result.warnings).toEqual([]);
+    const entries = result.reports;
     expect(entries.map((entry) => entry.mvpId)).toEqual(['M2000', 'M1000']);
     expect(entries[0]?.stats.foundMeasureCount).toBe(2);
     expect(entries[0]?.foundMeasures).toEqual([expectedMeasureReport]);
@@ -177,18 +183,20 @@ describe('evaluateProgramScore', () => {
       warnings: ['Invalid performance year: no MVP data found for 2099.'],
     });
 
-    expect(evaluateProgramScore({ parts: [] }, 2099)).toEqual([
-      'Invalid performance year: no MVP data found for 2099.',
-    ]);
+    expect(evaluateProgramScore({ parts: [] }, 2099)).toEqual({
+      warnings: ['Invalid performance year: no MVP data found for 2099.'],
+      reports: [],
+    });
     expect(mockedValidateReferenceData).toHaveBeenCalledWith(2099, undefined);
   });
 
   it('returns a warning when the program score has no quality data', () => {
     mockedValidateReferenceData.mockReturnValue(referenceData());
 
-    expect(evaluateProgramScore({ parts: [] }, 2024)).toEqual([
-      'Quality submission data is unavailable.',
-    ]);
+    expect(evaluateProgramScore({ parts: [] }, 2024)).toEqual({
+      warnings: ['Quality submission data is unavailable.'],
+      reports: [],
+    });
   });
 
   it('builds a sorted MVP report from the quality score', () => {
@@ -200,7 +208,8 @@ describe('evaluateProgramScore', () => {
       'M',
     );
 
-    const entries = result as Exclude<typeof result, string[]>;
+    expect(result.warnings).toEqual([]);
+    const entries = result.reports;
     expect(entries.map((entry) => entry.mvpId)).toEqual(['M2000', 'M1000']);
     expect(entries[0]?.foundMeasures).toEqual([expectedMeasureReport]);
     expect(mockedValidateReferenceData).toHaveBeenCalledWith(2024, 'M');
@@ -212,16 +221,34 @@ describe('evaluateSubmissionScore', () => {
     mockedValidateReferenceData.mockReset();
   });
 
-  it('returns a warning when no program score is eligible', () => {
+  it('returns a warning when no mips program score is present', () => {
     const submissionScore: ScoresByProgram = {};
 
-    expect(evaluateSubmissionScore(submissionScore, 2024)).toEqual([
-      'No eligible program score found: expected a mips, appPlus, or app1 score.',
-    ]);
+    expect(evaluateSubmissionScore(submissionScore, 2024)).toEqual({
+      warnings: [
+        'No eligible program score found: expected a mips score. Non-mips program scores should be evaluated directly using evaluateProgramScore.',
+      ],
+      reports: [],
+    });
     expect(mockedValidateReferenceData).not.toHaveBeenCalled();
   });
 
-  it('evaluates the highest priority program score', () => {
+  it('returns a warning when only non-mips program scores are present', () => {
+    const submissionScore: ScoresByProgram = {
+      app1: { parts: [] },
+      appPlus: { parts: [] },
+    };
+
+    expect(evaluateSubmissionScore(submissionScore, 2024)).toEqual({
+      warnings: [
+        'No eligible program score found: expected a mips score. Non-mips program scores should be evaluated directly using evaluateProgramScore.',
+      ],
+      reports: [],
+    });
+    expect(mockedValidateReferenceData).not.toHaveBeenCalled();
+  });
+
+  it('evaluates the mips program score when present', () => {
     mockedValidateReferenceData.mockReturnValue(referenceData());
     const submissionScore: ScoresByProgram = {
       appPlus: { parts: [] },
@@ -232,7 +259,8 @@ describe('evaluateSubmissionScore', () => {
 
     const result = evaluateSubmissionScore(submissionScore, 2024, 'M');
 
-    const entries = result as Exclude<typeof result, string[]>;
+    expect(result.warnings).toEqual([]);
+    const entries = result.reports;
     expect(entries[0]?.foundMeasures).toEqual([expectedMeasureReport]);
     expect(mockedValidateReferenceData).toHaveBeenCalledWith(2024, 'M');
   });

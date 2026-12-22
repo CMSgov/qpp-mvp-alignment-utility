@@ -22,7 +22,7 @@ To install this package in a Node.js environment, run `npm install --save @cmsgo
 
 #### `evaluateSubmissionScore(submissionScore, performanceYear, mvpId?)`
 
-The primary entry point. Accepts the full Submission Score output, keyed by program, and evaluates the highest-priority program score present, in the order `mips`, `appPlus`, `app1`.
+The primary entry point. Accepts the full Submission Score output, keyed by program, and evaluates the `mips` program score if present. If no `mips` score is present, a warning is returned instead.
 
 | Parameter         | Type                         | Description                                                                                    |
 | ----------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -44,12 +44,17 @@ Same as `evaluateQualityScore`, but evaluates a single measurement set from a qu
 
 ### Return value
 
-All four functions return either:
+All four functions return an object, exported as `MvpReportOutput`:
 
-- **An array of warning strings** (`string[]`) when the evaluation could not be performed. Examples include an unsupported performance year, an `mvpId` matching no MVP, or a submission with no quality data.
-- **An array of MVP report entries** (`MvpReportEntry[]`), sorted by the number of measures found in the submission (most aligned first).
+```ts
+{
+  warnings: string[];
+  reports: MvpReportEntry[];
+}
+```
 
-The combined return type is exported as `MvpReportResponse` (`string[] | MvpReportEntry[]`).
+- **`warnings`** lists the reasons the evaluation could not be performed, and is empty on success. Examples include an unsupported performance year, an `mvpId` matching no MVP, or a submission with no quality data.
+- **`reports`** contains the MVP report entries, sorted by the number of measures found in the submission (most aligned first). It is empty when the evaluation could not be performed.
 
 Each `MvpReportEntry` has the following shape (`stats` is exported as `ReportStats`):
 
@@ -89,27 +94,20 @@ Found and missing measures are listed in the order the MVP defines them.
 ### Example
 
 ```ts
-import {
-  evaluateSubmissionScore,
-  MvpReportEntry,
-  MvpReportResponse,
-} from '@cmsgov/qpp-mvp-alignment-utility';
+import { evaluateSubmissionScore } from '@cmsgov/qpp-mvp-alignment-utility';
 
-const isMvpReport = (result: MvpReportResponse): result is MvpReportEntry[] =>
-  typeof result[0] !== 'string';
+const { warnings, reports } = evaluateSubmissionScore(submissionScore, 2024);
 
-const result = evaluateSubmissionScore(submissionScore, 2024);
-
-if (isMvpReport(result)) {
-  result.forEach(({ mvpId, stats }) =>
-    console.log(
-      `${mvpId}: ${stats.foundMeasureCount}/${stats.selectableMeasureCount} measures found`,
-    ),
-  );
-} else {
+if (warnings.length) {
   // The evaluation could not be performed.
-  console.warn(result);
+  console.warn(warnings);
 }
+
+reports.forEach(({ mvpId, stats }) =>
+  console.log(
+    `${mvpId}: ${stats.foundMeasureCount}/${stats.selectableMeasureCount} measures found`,
+  ),
+);
 ```
 
 ## Contributing

@@ -3,7 +3,6 @@ import {
   QualityCategoryScore,
   QualityMeasurementScore,
   QualityMeasurementSetScore,
-  ScoresByProgram,
   SubmissionScore,
 } from './types/scoring-engine';
 import { loadMeasuresData, loadMvpData } from './load-data';
@@ -17,17 +16,6 @@ import {
   ReferenceDataValidation,
   ReportStats,
 } from './types/report';
-
-export const PROGRAM_PRIORITY: Array<keyof ScoresByProgram> = [
-  'mips',
-  'appPlus',
-  'app1',
-];
-
-export const selectProgram = (
-  submissionScore: ScoresByProgram,
-): keyof ScoresByProgram | undefined =>
-  PROGRAM_PRIORITY.find((program) => submissionScore?.[program]);
 
 export const QUALITY_SCORE_UNAVAILABLE_WARNING =
   'Quality submission data is unavailable.';

@@ -19,8 +19,6 @@ import {
   getQualityScore,
   initializeMvpReportDraft,
   initializeMvpReportEntry,
-  PROGRAM_PRIORITY,
-  selectProgram,
   sortByFoundMeasures,
   updateMeasureStatus,
   validateReferenceData,
@@ -437,36 +435,6 @@ describe('finalizeMvpReport', () => {
       missingMeasureIds: [],
       missingCoreMeasureIds: [],
     });
-  });
-});
-
-describe('selectProgram', () => {
-  it('prioritizes mips over appPlus and app1', () => {
-    expect(
-      selectProgram({
-        app1: { parts: [] },
-        appPlus: { parts: [] },
-        mips: { parts: [] },
-      }),
-    ).toBe('mips');
-  });
-
-  it('falls back to appPlus when mips is absent', () => {
-    expect(selectProgram({ app1: { parts: [] }, appPlus: { parts: [] } })).toBe(
-      'appPlus',
-    );
-  });
-
-  it('falls back to app1 when only app1 is present', () => {
-    expect(selectProgram({ app1: { parts: [] } })).toBe('app1');
-  });
-
-  it('returns undefined when no program score is present', () => {
-    expect(selectProgram({})).toBeUndefined();
-  });
-
-  it('exposes the expected priority order', () => {
-    expect(PROGRAM_PRIORITY).toEqual(['mips', 'appPlus', 'app1']);
   });
 });
 

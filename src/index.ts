@@ -11,7 +11,6 @@ import {
   getQualityScore,
   initializeMvpReportDraft,
   QUALITY_SCORE_UNAVAILABLE_WARNING,
-  selectProgram,
   sortByFoundMeasures,
   validateReferenceData,
 } from './utils';
@@ -19,7 +18,7 @@ import {
 export type {
   MeasureReport,
   MvpReportEntry,
-  MvpReportOutput as MvpReportResponse,
+  MvpReportOutput,
   ReportStats,
 } from './types/report';
 
@@ -29,16 +28,20 @@ export const evaluateMeasurementSetScore = (
   mvpId?: string,
 ): MvpReportOutput => {
   const validation = validateReferenceData(performanceYear, mvpId);
-  if ('warnings' in validation) return validation.warnings;
+  if ('warnings' in validation)
+    return { warnings: validation.warnings, reports: [] };
   if (!measurementSet?.parts?.length)
-    return [QUALITY_SCORE_UNAVAILABLE_WARNING];
+    return { warnings: [QUALITY_SCORE_UNAVAILABLE_WARNING], reports: [] };
 
   const { mvpData, qualityMeasures } = validation;
 
   const mvpReportDraft = initializeMvpReportDraft(mvpData);
   prepareMeasurementSetScore(measurementSet, qualityMeasures, mvpReportDraft);
 
-  return sortByFoundMeasures(finalizeMvpReport(mvpReportDraft, mvpData));
+  return {
+    warnings: [],
+    reports: sortByFoundMeasures(finalizeMvpReport(mvpReportDraft, mvpData)),
+  };
 };
 
 export const evaluateQualityScore = (
@@ -47,15 +50,20 @@ export const evaluateQualityScore = (
   mvpId?: string,
 ): MvpReportOutput => {
   const validation = validateReferenceData(performanceYear, mvpId);
-  if ('warnings' in validation) return validation.warnings;
-  if (!qualityScore?.parts?.length) return [QUALITY_SCORE_UNAVAILABLE_WARNING];
+  if ('warnings' in validation)
+    return { warnings: validation.warnings, reports: [] };
+  if (!qualityScore?.parts?.length)
+    return { warnings: [QUALITY_SCORE_UNAVAILABLE_WARNING], reports: [] };
 
   const { mvpData, qualityMeasures } = validation;
 
   const mvpReportDraft = initializeMvpReportDraft(mvpData);
   prepareQualityScore(qualityScore, qualityMeasures, mvpReportDraft);
 
-  return sortByFoundMeasures(finalizeMvpReport(mvpReportDraft, mvpData));
+  return {
+    warnings: [],
+    reports: sortByFoundMeasures(finalizeMvpReport(mvpReportDraft, mvpData)),
+  };
 };
 
 export const evaluateProgramScore = (
@@ -75,12 +83,14 @@ export const evaluateSubmissionScore = (
   performanceYear: number,
   mvpId?: string,
 ): MvpReportOutput => {
-  const program = selectProgram(submissionScore);
-  const programScore = program && submissionScore[program];
+  const programScore = submissionScore?.mips;
   if (!programScore)
-    return [
-      'No eligible program score found: expected a mips, appPlus, or app1 score.',
-    ];
+    return {
+      warnings: [
+        'No eligible program score found: expected a mips score. Non-mips program scores should be evaluated directly using evaluateProgramScore.',
+      ],
+      reports: [],
+    };
 
   return evaluateProgramScore(programScore, performanceYear, mvpId);
 };
