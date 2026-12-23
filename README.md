@@ -16,9 +16,99 @@ Stability in the API contract for qpp-mvp-alignment-utility is prioritized but n
 
 ## Using This Package (WIP)
 
-To install this package in a Node.js environment, run `npm install --save qpp-mvp-alignment-utility`.
+To install this package in a Node.js environment, run `npm install --save @cmsgov/qpp-mvp-alignment-utility`.
 
-<!-- TODO: For whoever does the first pass on building out this utility, please include in this section the main interfaces that are exposed, and how to interact with them. -->
+### Exposed functions
+
+#### `evaluateSubmissionScore(submissionScore, performanceYear, mvpId?)`
+
+The primary entry point. Accepts the full Submission Score output, keyed by program, and evaluates the `mips` program score if present. If no `mips` score is present, a warning is returned instead.
+
+| Parameter         | Type                         | Description                                                                                    |
+| ----------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `submissionScore` | `{ mips?, appPlus?, app1? }` | Submission Score JSON, with one score object per program.                                      |
+| `performanceYear` | `number`                     | The performance year whose MVP and measures data should be used (e.g. `2024`).                 |
+| `mvpId`           | `string` (optional)          | Limits the evaluation to MVPs whose ID contains this value (case-insensitive), e.g. `'M0001'`. |
+
+#### `evaluateProgramScore(programScore, performanceYear, mvpId?)`
+
+Same as `evaluateSubmissionScore`, but accepts a single program's score (e.g. `submissionScore.mips`) directly, skipping program selection.
+
+#### `evaluateQualityScore(qualityScore, performanceYear, mvpId?)`
+
+Same as `evaluateProgramScore`, but accepts the quality category score directly (the `original` value of a program score's `quality` part).
+
+#### `evaluateMeasurementSetScore(measurementSet, performanceYear, mvpId?)`
+
+Same as `evaluateQualityScore`, but evaluates a single measurement set from a quality score.
+
+### Return value
+
+All four functions return an object, exported as `MvpReportOutput`:
+
+```ts
+{
+  warnings: string[];
+  reports: MvpReportEntry[];
+}
+```
+
+- **`warnings`** lists the reasons the evaluation could not be performed, and is empty on success. Examples include an unsupported performance year, an `mvpId` matching no MVP, or a submission with no quality data.
+- **`reports`** contains the MVP report entries, sorted by the number of measures found in the submission (most aligned first). It is empty when the evaluation could not be performed.
+
+Each `MvpReportEntry` has the following shape (`stats` is exported as `ReportStats`):
+
+```ts
+{
+  mvpId: string;
+  stats: {
+    selectableMeasureCount: number; // Quality measures available in the MVP (core + non-core)
+    selectableCoreMeasureCount: number; // Core quality measures available in the MVP
+    foundMeasureCount: number; // Measures in the submission that apply to the MVP (core + non-core)
+    foundCoreMeasureCount: number; // Core measures in the submission that apply to the MVP
+    foundNonCoreMeasureCount: number; // Non-core measures in the submission that apply to the MVP
+  };
+  foundMeasures: MeasureReport[]; // Non-core measures found in the submission
+  foundCoreMeasures: MeasureReport[]; // Core measures found in the submission
+  missingMeasureIds: string[]; // Non-core measure IDs not found in the submission
+  missingCoreMeasureIds: string[]; // Core measure IDs not found in the submission
+}
+```
+
+Each `MeasureReport` describes one submission of that measure. When a measure was submitted more than once, the submission from the measurement set the scoring engine used for the quality category score (`processingStatus: 'PICKED'`) is preferred. Otherwise, the highest-scoring submission is used:
+
+```ts
+{
+  measureId: string;
+  score: number | boolean;
+  submissionMethod: string;
+  submitterId?: string;
+  measurementId: string;
+  measurementSetId: string;
+  measurementSetProcessingStatus?: 'PICKED' | 'SKIPPED'; // Processing status of the measurement set, if provided
+}
+```
+
+Found and missing measures are listed in the order the MVP defines them.
+
+### Example
+
+```ts
+import { evaluateSubmissionScore } from '@cmsgov/qpp-mvp-alignment-utility';
+
+const { warnings, reports } = evaluateSubmissionScore(submissionScore, 2024);
+
+if (warnings.length) {
+  // The evaluation could not be performed.
+  console.warn(warnings);
+}
+
+reports.forEach(({ mvpId, stats }) =>
+  console.log(
+    `${mvpId}: ${stats.foundMeasureCount}/${stats.selectableMeasureCount} measures found`,
+  ),
+);
+```
 
 ## Contributing
 
