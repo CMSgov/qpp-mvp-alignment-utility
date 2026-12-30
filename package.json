@@ -34,6 +34,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "qpp-measures-data": "^11.6.0"
+    "qpp-measures-data": "^12.0.0"
   }
 }
